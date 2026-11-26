@@ -49,11 +49,11 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px;bord
 </section>
 <section id="result" class="card hidden center"><div style="font-size:48px">🎉🏆</div><h2>Simulasi Selesai!</h2><p id="resultText"></p><div class="badges"><span class="badge" id="scoreBadge"></span><span class="badge" id="correctBadge"></span></div><div id="certPreview" class="certificate"></div><div class="row" style="justify-content:center;margin-top:18px"><button class="btn primary" onclick="printCert()">🖨️ Cetak / Simpan Sertifikat PDF</button><button class="btn gold" onclick="restart()">🔄 Ulangi Kuis</button></div><p class="hint">Nilai dan sertifikat tersimpan setelah seluruh soal dijawab dan kuis diselesaikan.</p></section>
 
-<section id="teacherLogin" class="card hidden"><h2>🔐 Dasbor Guru</h2><p class="hint">Login menggunakan akun guru Firebase Authentication (Email/Password). Buat akun guru pada Firebase Console terlebih dahulu.</p><div class="grid"><div class="field"><label>Email guru</label><input id="teacherEmail" type="email" placeholder="email guru"></div><div class="field"><label>Kata sandi</label><input id="teacherPassword" type="password" placeholder="kata sandi Firebase"></div></div><div class="row" style="margin-top:15px"><button class="btn primary" onclick="teacherSignIn()">Masuk</button><button class="btn light" onclick="show('home')">Kembali</button><button class="btn light" onclick="openSetup()">⚙️ Pengaturan Cloud</button></div><p id="loginMessage" class="hint"></p></section>
+<section id="teacherLogin" class="card hidden"><h2>🔐 Dasbor Guru</h2><p class="hint">Masuk menggunakan akun Firebase guru jika cloud sudah terhubung. Untuk membuka rekap lokal tanpa Firebase, gunakan sandi dasbor guru yang telah ditetapkan.</p><div class="grid"><div class="field"><label>Email guru</label><input id="teacherEmail" type="email" placeholder="email guru"></div><div class="field"><label>Kata sandi</label><input id="teacherPassword" type="password" placeholder="kata sandi Firebase"></div></div><div class="row" style="margin-top:15px"><button class="btn primary" onclick="teacherSignIn()">Masuk</button><button class="btn light" onclick="show('home')">Kembali</button><button class="btn light" onclick="openSetup()">⚙️ Pengaturan Cloud</button></div><p id="loginMessage" class="hint"></p></section>
 
 <section id="teacher" class="card hidden"><div class="row" style="justify-content:space-between"><div><h2>📊 Dasbor Guru • Rekap Real-time</h2><p class="hint">SD NEGERI 3 MUARA RUPIT · Guru Kelas: RASMILA BR GINTING, S.Pd, Gr</p></div><button class="btn light" onclick="teacherSignOut()">Keluar</button></div>
 <div class="badges"><span class="badge" id="cloudStatus">Cloud: belum tersambung</span><span class="badge" id="totalRecords">0 hasil</span></div>
-<div class="row"><button class="btn primary" onclick="setTab('all')">Semua Mapel</button><button class="btn light" onclick="setTab('BI')">Bahasa Indonesia</button><button class="btn light" onclick="exportExcel()">📊 Excel</button><button class="btn light" onclick="exportWord()">📝 Word</button><button class="btn light" onclick="exportPDF()">📄 PDF</button><button class="btn danger" onclick="deleteAll()">🗑️ Hapus Semua</button></div>
+<div class="row"><button class="btn primary" onclick="setTab('all')">Semua Siswa</button><button class="btn light" onclick="setTab('class6a')">Dasbor Kelas VI A</button><button class="btn light" onclick="setTab('class6b')">Dasbor Kelas VI B</button><button class="btn light" onclick="setTab('BI')">Bahasa Indonesia</button><button class="btn light" onclick="exportExcel()">📊 Excel</button><button class="btn light" onclick="exportWord()">📝 Word</button><button class="btn light" onclick="exportPDF()">📄 PDF</button><button class="btn danger" onclick="deleteAll()">🗑️ Hapus Data Tampilan</button></div>
 <div class="tablewrap" style="margin-top:15px"><table><thead><tr><th>Nama</th><th>Kelas</th><th>Absen</th><th>Tanggal</th><th>Benar</th><th>Nilai</th><th>Sertifikat</th><th>Hapus</th></tr></thead><tbody id="recordRows"></tbody></table></div>
 <p class="hint">Hapus per siswa menggunakan tombol pada baris. Hapus semua memerlukan konfirmasi. Data cloud akan ikut terhapus jika akun guru memiliki izin.</p>
 </section>
@@ -81,53 +81,88 @@ function exact(q,a){if(q.type==='PG')return a===q.ans[0];if(q.type==='MCMA')retu
 function finish(auto){clearInterval(interval);let correct=0;QUESTIONS.forEach((q,i)=>{if(exact(q,answers[i]))correct++});let score=correct*2;let row={id:'r'+Date.now()+Math.random().toString(16).slice(2),name:$('studentName').value.trim(),cls:$('studentClass').value,num:$('studentNumber').value.trim()||'—',subject:'BI',date:(startAt||new Date()).toLocaleString('id-ID'),timestamp:Date.now(),correct,total:50,score,answers};
 records.push(row);try{localStorage.setItem(LOCAL_KEY,JSON.stringify(records))}catch(e){}saveCloud(row);$('resultText').textContent=auto?'Waktu habis. Jawaban yang sudah dipilih dinilai.':'Terima kasih sudah mengerjakan dengan sungguh-sungguh!';$('scoreBadge').textContent='Nilai '+score+'/100';$('correctBadge').textContent=correct+' soal benar dari 50';buildCert(row);show('result');sound(score>=70?'ok':'bad')}
 function buildCert(r){$('certPreview').innerHTML=`<div style="font-size:20px;font-weight:bold">SD NEGERI 3 MUARA RUPIT</div><h1>SERTIFIKAT</h1><h3>PENYELESAIAN SIMULASI TKA • KELAS VI</h3><p>Diberikan kepada</p><div class="certname">${escapeHtml(r.name)}</div><p>Kelas ${r.cls} · Nomor absen ${r.num}</p><p>Telah menyelesaikan simulasi TKA Bahasa Indonesia</p><h2>Nilai ${r.score}/100</h2><p>Muara Rupit, ${r.date}</p><div class="grid" style="margin-top:28px"><div>Guru Kelas VI<br><br><b>RASMILA BR GINTING, S.Pd, Gr</b></div><div>Kepala Sekolah<br><br><b>CANDRA MELATI PUTRA, S.Pd, M.Pd</b></div></div>`}
-function printCert(){let content=$('certPreview').innerHTML,w=window.open('','_blank');if(!w){alert('Izinkan pop-up untuk mencetak sertifikat.');return}w.document.write(`<html><head><title>Sertifikat TKA</title><style>body{font-family:Georgia;text-align:center;padding:35px;color:#18345d}.cert{border:9px double #c9a03d;padding:30px}@page{size:A4 landscape}</style><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script></head><body><div class="cert">${content}</div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+function printCert(){let content=$('certPreview').innerHTML,w=window.open('','_blank');if(!w){alert('Izinkan pop-up untuk mencetak sertifikat.');return}w.document.write(`<html><head><title>Sertifikat TKA</title><style>body{font-family:Georgia;text-align:center;padding:35px;color:#18345d}.cert{border:9px double #c9a03d;padding:30px}@page{size:A4 landscape}</style><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script></head><body><div class="cert">${content}</div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 function restart(){clearInterval(interval);$('studentName').value='';$('studentNumber').value='';show('home');$('startDate').value=new Date().toLocaleString('id-ID',{dateStyle:'full',timeStyle:'short'})}
 function speakQuestion(){if(!$('voiceToggle').checked){alert('Narasi sedang OFF. Aktifkan tombol Narasi di bagian atas.');return}if(!('speechSynthesis'in window)){alert('Browser ini belum mendukung narasi.');return}speechSynthesis.cancel();let q=QUESTIONS[index],text=(q.passage?'Bacaan. '+q.passage+' ':'')+q.q+(q.opts?' Pilihan: '+q.opts.join('. '):'');let u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.rate=.9;speechSynthesis.speak(u)}
 function openTeacher(){show('teacherLogin')}
 function openSetup(){show('setup');$('firebaseConfig').value=localStorage.getItem(CONFIG_KEY)||''}
 async function saveSetup(){try{let c=JSON.parse($('firebaseConfig').value);localStorage.setItem(CONFIG_KEY,JSON.stringify(c));localStorage.setItem(COLLECTION_KEY,$('collectionName').value.trim()||'lesTKAResults');$('setupMessage').textContent='Konfigurasi tersimpan. Muat ulang halaman untuk mengaktifkan Firebase.';alert('Config tersimpan. Refresh halaman, lalu login guru.')}catch(e){$('setupMessage').textContent='JSON tidak valid. Salin Firebase config dengan format JSON.'}}
 async function initFirebase(){let config=localStorage.getItem(CONFIG_KEY);if(!config)return;try{let c=JSON.parse(config);let appMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');let authMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');let fsMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');let app=appMod.initializeApp(c);auth=authMod;firestore=fsMod;db=fsMod.getFirestore(app);cloudReady=true;console.info('Firebase initialized')}catch(e){console.warn(e);cloudReady=false}}
-async function teacherSignIn(){if(!cloudReady){$('loginMessage').textContent='Cloud belum dikonfigurasi. Klik Pengaturan Cloud dan masukkan Firebase Web config.';return}try{let cred=await auth.signInWithEmailAndPassword(auth.getAuth(),$('teacherEmail').value.trim(),$('teacherPassword').value);currentUser=cred.user;show('teacher');$('cloudStatus').textContent='Cloud tersambung • '+currentUser.email;subscribeRecords()}catch(e){$('loginMessage').textContent='Login gagal: '+e.message}}
+const LOCAL_TEACHER_PASSWORD='HANYAGURUYANGBISABUKA';
+async function teacherSignIn(){
+  const password=$('teacherPassword').value;
+  // Dasbor lokal tetap dapat dibuka meskipun Firebase belum dikonfigurasi.
+  if(password===LOCAL_TEACHER_PASSWORD){
+    try{records=JSON.parse(localStorage.getItem(LOCAL_KEY)||'[]')}catch(e){records=[]}
+    currentUser=null;show('teacher');
+    $('cloudStatus').textContent='Dasbor lokal aktif • menampilkan nilai yang tersimpan di perangkat ini';
+    renderRecords();return;
+  }
+  if(!cloudReady){$('loginMessage').textContent='Cloud belum dikonfigurasi. Masukkan sandi guru untuk membuka rekap lokal, atau klik Pengaturan Cloud untuk menyambungkan Firebase.';return}
+  try{
+    let cred=await auth.signInWithEmailAndPassword(auth.getAuth(),$('teacherEmail').value.trim(),password);
+    currentUser=cred.user;show('teacher');$('cloudStatus').textContent='Cloud tersambung • '+currentUser.email;subscribeRecords();
+  }catch(e){$('loginMessage').textContent='Login Firebase gagal. Untuk membuka rekap lokal, gunakan sandi guru. Detail: '+e.message}
+}
 function teacherSignOut(){if(unsubscribe)unsubscribe();if(auth&&cloudReady)auth.signOut(auth.getAuth());currentUser=null;show('teacherLogin')}
 const GOOGLE_SHEETS_URL='https://script.google.com/a/macros/guru.sd.belajar.id/s/AKfycbxpYS0NQxoGH5ZcwxNOkQfPxuBSRTIW1q4rL3ymC6DrLKguhPbUO-UI-Lvog73U4s8x/exec';
 async function saveCloud(row){
-  // Kirim rekap ke Google Sheets. Endpoint Apps Script menerima data melalui doPost.
+  // Kirim nilai secara langsung ke Google Apps Script Web App yang ditentukan.
+  const payload={
+    nama:row.name,
+    kelas:row.cls,
+    absen:row.num==='—'?'':row.num,
+    skor:Number(row.score)||0,
+    tanggal:row.date,
+    benar:Number(row.correct)||0,
+    total:Number(row.total)||50,
+    mapel:'Bahasa Indonesia',
+    waktu:new Date().toISOString(),
+    idHasil:row.id
+  };
   try{
-    fetch(GOOGLE_SHEETS_URL, {
+    // text/plain menghindari CORS preflight; mode no-cors membuat respons tidak dapat dibaca,
+    // tetapi permintaan POST tetap dikirim ke Apps Script.
+    await fetch(GOOGLE_SHEETS_URL,{
       method:'POST',
       mode:'no-cors',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({
-        nama:row.name,
-        kelas:row.cls,
-        absen:row.num==='—'?'':row.num,
-        skor:row.score,
-        tanggal:row.date,
-        benar:row.correct,
-        total:row.total,
-        mapel:'Bahasa Indonesia',
-        waktu:row.date,
-        idHasil:row.id
-      })
+      body:JSON.stringify(payload),
+      keepalive:true
     });
-    console.info('Pengiriman rekap ke Google Sheets dimulai.');
-  }catch(e){console.warn('Google Sheets write:',e.message)}
-  // Firebase tetap berjalan jika konfigurasi cloud Firebase sudah diisi.
+    console.info('POST Google Sheets dikirim untuk:',payload.nama,payload.kelas);
+  }catch(e){
+    console.error('Pengiriman Google Sheets gagal:',e);
+    try{$('cloudStatus').textContent='Gagal mengirim ke Google Sheets: '+e.message}catch(_){}
+  }
+  // Simpan ke Firebase juga bila konfigurasi Firebase tersedia.
   if(!cloudReady)return;
-  try{let a=auth.getAuth();if(!a.currentUser)await auth.signInAnonymously(a);await firestore.addDoc(firestore.collection(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults'),row)}
-  catch(e){console.warn('Cloud write:',e.message)}
+  try{
+    let a=auth.getAuth();
+    if(!a.currentUser)await auth.signInAnonymously(a);
+    await firestore.addDoc(firestore.collection(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults'),row);
+  }catch(e){console.warn('Firebase write:',e.message)}
 }
 function subscribeRecords(){if(!cloudReady||!currentUser)return;if(unsubscribe)unsubscribe();let col=firestore.collection(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults');unsubscribe=firestore.onSnapshot(col,snap=>{let cloud=snap.docs.map(d=>({...d.data(),id:d.id,_cloud:true}));records=cloud;renderRecords()},e=>{$('cloudStatus').textContent='Cloud error: '+e.message;renderRecords()})}
 function setTab(t){tab=t;renderRecords()}
-function renderRecords(){let filtered=records.filter(r=>tab==='all'||r.subject===tab);$('totalRecords').textContent=filtered.length+' hasil';$('recordRows').innerHTML=filtered.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.cls)}</td><td>${escapeHtml(r.num||'—')}</td><td>${escapeHtml(r.date||'')}</td><td>${r.correct??'—'}/${r.total??50}</td><td><b>${r.score}</b></td><td><button class="btn light" onclick='certFromRecord(${JSON.stringify(r.id)})'>Cetak</button></td><td><button class="btn danger" onclick='deleteRecord(${JSON.stringify(r.id)},${!!r._cloud})'>Hapus</button></td></tr>`).join('')||'<tr><td colspan="8">Belum ada hasil.</td></tr>'}
+function getFilteredRecords(){
+  if(tab==='class6a'||tab==='class6b'){
+    const wanted=tab==='class6a'?'VIA':'VIB';
+    return records.filter(r=>{
+      const c=String(r.cls||'').toUpperCase().replace(/KELAS/g,'').replace(/[^A-Z0-9]/g,'');
+      return c===wanted||c===wanted.replace('VI','6')||c.includes(wanted);
+    });
+  }
+  return records.filter(r=>tab==='all'||r.subject===tab);
+}
+function renderRecords(){let filtered=getFilteredRecords();$('totalRecords').textContent=filtered.length+' hasil • '+(tab==='class6a'?'Kelas VI A':tab==='class6b'?'Kelas VI B':tab==='BI'?'Bahasa Indonesia':'Semua siswa');$('recordRows').innerHTML=filtered.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.cls)}</td><td>${escapeHtml(r.num||'—')}</td><td>${escapeHtml(r.date||'')}</td><td>${r.correct??'—'}/${r.total??50}</td><td><b>${r.score}</b></td><td><button class="btn light" onclick='certFromRecord(${JSON.stringify(r.id)})'>Cetak</button></td><td><button class="btn danger" onclick='deleteRecord(${JSON.stringify(r.id)},${!!r._cloud})'>Hapus</button></td></tr>`).join('')||'<tr><td colspan="8">Belum ada hasil.</td></tr>'}
 function certFromRecord(id){let r=records.find(x=>x.id===id);if(!r)return;buildCert(r);printCert()}
 async function deleteRecord(id,isCloud){if(!confirm('Hapus hasil siswa ini?'))return;if(isCloud&&cloudReady){try{await firestore.deleteDoc(firestore.doc(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults',id))}catch(e){alert('Tidak dapat menghapus cloud: '+e.message);return}}records=records.filter(r=>r.id!==id);localStorage.setItem(LOCAL_KEY,JSON.stringify(records));renderRecords()}
-async function deleteAll(){let list=records.filter(r=>tab==='all'||r.subject===tab);if(!list.length)return;if(!confirm(`Hapus ${list.length} hasil yang tampil? Tindakan tidak dapat dibatalkan.`))return;if(cloudReady){try{for(let r of list)if(r._cloud)await firestore.deleteDoc(firestore.doc(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults',r.id))}catch(e){alert('Penghapusan cloud gagal: '+e.message);return}}records=records.filter(r=>!list.some(x=>x.id===r.id));localStorage.setItem(LOCAL_KEY,JSON.stringify(records));renderRecords()}
+async function deleteAll(){let list=getFilteredRecords();if(!list.length)return;if(!confirm(`Hapus ${list.length} hasil yang tampil? Tindakan tidak dapat dibatalkan.`))return;if(cloudReady){try{for(let r of list)if(r._cloud)await firestore.deleteDoc(firestore.doc(db,localStorage.getItem(COLLECTION_KEY)||'lesTKAResults',r.id))}catch(e){alert('Penghapusan cloud gagal: '+e.message);return}}records=records.filter(r=>!list.some(x=>x.id===r.id));localStorage.setItem(LOCAL_KEY,JSON.stringify(records));renderRecords()}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function exportExcel(){let rows=records.filter(r=>tab==='all'||r.subject===tab).map(r=>({Nama:r.name,Kelas:r.cls,Absen:r.num,Tanggal:r.date,Mapel:'Bahasa Indonesia',Benar:r.correct,Total:r.total,Nilai:r.score}));if(!rows.length){alert('Belum ada data untuk diunduh.');return}if(window.XLSX){let ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Rekap TKA');XLSX.writeFile(wb,'Rekap_TKA_Bahasa_Indonesia.xlsx')}else{let csv=[Object.keys(rows[0]).join(';'),...rows.map(r=>Object.values(r).map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'))].join('\\r\\n');download(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'Rekap_TKA_Bahasa_Indonesia.csv')}}
-function exportWord(){let rows=records.filter(r=>tab==='all'||r.subject===tab);let body=`<h1>REKAP HASIL SIMULASI TKA BAHASA INDONESIA</h1><p>SD NEGERI 3 MUARA RUPIT</p><table border="1" cellspacing="0" cellpadding="6"><tr><th>Nama</th><th>Kelas</th><th>Absen</th><th>Tanggal</th><th>Benar</th><th>Nilai</th></tr>${rows.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${r.cls}</td><td>${r.num}</td><td>${r.date}</td><td>${r.correct}/${r.total}</td><td>${r.score}</td></tr>`).join('')}</table><p>Guru: RASMILA BR GINTING, S.Pd, Gr</p>`;download(new Blob(['\ufeff<html><meta charset="utf-8">'+body+'</html>'],{type:'application/msword'}),'Rekap_TKA_Bahasa_Indonesia.doc')}
-function exportPDF(){let rows=records.filter(r=>tab==='all'||r.subject===tab);if(!rows.length){alert('Belum ada data.');return}if(window.jspdf){let {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape'});doc.setFontSize(15);doc.text('REKAP SIMULASI TKA BAHASA INDONESIA',14,15);doc.setFontSize(10);doc.text('SD NEGERI 3 MUARA RUPIT',14,22);let y=32;doc.text('Nama | Kelas | Absen | Tanggal | Benar | Nilai',14,y);y+=7;rows.forEach(r=>{let line=`${r.name} | ${r.cls} | ${r.num||'-'} | ${r.date||'-'} | ${r.correct}/${r.total} | ${r.score}`;let chunks=doc.splitTextToSize(line,260);if(y+chunks.length*6>190){doc.addPage();y=15}doc.text(chunks,14,y);y+=chunks.length*6+2});doc.save('Rekap_TKA_Bahasa_Indonesia.pdf')}else alert('Library PDF memerlukan koneksi internet. Gunakan tombol cetak pada browser lalu pilih Simpan sebagai PDF.') }
+function exportExcel(){let rows=getFilteredRecords().map(r=>({Nama:r.name,Kelas:r.cls,Absen:r.num,Tanggal:r.date,Mapel:'Bahasa Indonesia',Benar:r.correct,Total:r.total,Nilai:r.score}));if(!rows.length){alert('Belum ada data untuk diunduh.');return}if(window.XLSX){let ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Rekap TKA');XLSX.writeFile(wb,'Rekap_TKA_Bahasa_Indonesia.xlsx')}else{let csv=[Object.keys(rows[0]).join(';'),...rows.map(r=>Object.values(r).map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'))].join('\\r\\n');download(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'Rekap_TKA_Bahasa_Indonesia.csv')}}
+function exportWord(){let rows=getFilteredRecords();let body=`<h1>REKAP HASIL SIMULASI TKA BAHASA INDONESIA</h1><p>SD NEGERI 3 MUARA RUPIT</p><table border="1" cellspacing="0" cellpadding="6"><tr><th>Nama</th><th>Kelas</th><th>Absen</th><th>Tanggal</th><th>Benar</th><th>Nilai</th></tr>${rows.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${r.cls}</td><td>${r.num}</td><td>${r.date}</td><td>${r.correct}/${r.total}</td><td>${r.score}</td></tr>`).join('')}</table><p>Guru: RASMILA BR GINTING, S.Pd, Gr</p>`;download(new Blob(['\ufeff<html><meta charset="utf-8">'+body+'</html>'],{type:'application/msword'}),'Rekap_TKA_Bahasa_Indonesia.doc')}
+function exportPDF(){let rows=getFilteredRecords();if(!rows.length){alert('Belum ada data.');return}if(window.jspdf){let {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape'});doc.setFontSize(15);doc.text('REKAP SIMULASI TKA BAHASA INDONESIA',14,15);doc.setFontSize(10);doc.text('SD NEGERI 3 MUARA RUPIT',14,22);let y=32;doc.text('Nama | Kelas | Absen | Tanggal | Benar | Nilai',14,y);y+=7;rows.forEach(r=>{let line=`${r.name} | ${r.cls} | ${r.num||'-'} | ${r.date||'-'} | ${r.correct}/${r.total} | ${r.score}`;let chunks=doc.splitTextToSize(line,260);if(y+chunks.length*6>190){doc.addPage();y=15}doc.text(chunks,14,y);y+=chunks.length*6+2});doc.save('Rekap_TKA_Bahasa_Indonesia.pdf')}else alert('Library PDF memerlukan koneksi internet. Gunakan tombol cetak pada browser lalu pilih Simpan sebagai PDF.') }
 function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 records=JSON.parse(localStorage.getItem(LOCAL_KEY)||'[]');initFirebase();
 </script></body></html>
